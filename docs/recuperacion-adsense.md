@@ -33,3 +33,5 @@ Referencias: https://support.google.com/adsense/answer/7299563?hl=es ; https://d
 
 ## Registro de ejecución
 - 2026-12-29: diagnóstico confirmado y rama de recuperación abierta. Estado pendiente de pruebas y revisión; sin cambios en producción.
+
+- 2026-12-29: fase 1 en revisión. Creados recetario público (dos fichas originales, no probadas en cocina) y tres calculadoras locales; enlaces de navegación, corrección de mensajes de invitado, robots y sitemap (13 URL). Verificación local: 13 páginas HTML revisadas por parser, H1, etiquetas, IDs y enlaces internos del portal; 14 comprobaciones automatizadas de cálculo/DOM simulado correctas. Verificación remota: 17 archivos coinciden byte a byte con contenido preparado. No se ha comprobado todavía el renderizado en un navegador real ni la publicación, la ruta de la aplicación externa al portal, Search Console ni consentimiento publicitario. No solicitar revisión. Próximo: validar en navegador móvil y escritorio, revisión editorial y ampliar contenido útil.
