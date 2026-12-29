@@ -30,3 +30,5 @@ footer nav{margin-bottom:12px}
 .skip{position:absolute;left:8px;top:-100px;background:white;padding:10px;z-index:10}
 .skip:focus{top:8px}
 @media(max-width:480px){main{padding:26px 16px}.bar{padding:14px 16px;gap:8px}.panel{padding:17px}.lead{font-size:1.07rem}nav{gap:7px 12px}.hero{padding-top:6px}}
+
+form{display:grid;gap:8px}form label{font-weight:650}form input,form select,form button{font:inherit;min-height:44px;width:100%;max-width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--text);background:white}form button{background:var(--green);color:white;font-weight:700;cursor:pointer;margin-top:8px}form :focus-visible{outline:3px solid #aa631e;outline-offset:3px}output{display:block;font-weight:700;overflow-wrap:anywhere;min-height:1.6em}
