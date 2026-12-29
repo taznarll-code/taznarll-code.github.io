@@ -25,3 +25,6 @@
 - https://support.google.com/adsense/answer/11546682
 - https://www.aepd.es/guias/guia-cookies.pdf
 - https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features
+
+## Resultado de preparación de alojamiento
+El candidato Cloudflare Pages y el ensayo offline aislado se detallan en [alojamiento-y-migracion.md](alojamiento-y-migracion.md). El generador de preview no es un despliegue. Queda pendiente autorización y ensayo HTTP real; no se ha desbloqueado la monetización.
