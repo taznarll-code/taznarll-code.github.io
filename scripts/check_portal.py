@@ -35,7 +35,7 @@ class Page(HTMLParser):
 def url_for(p):
     rel = p.relative_to(ROOT).as_posix()
     return "/" + (rel[:-10] if rel.endswith("index.html") else rel)
-files = [ROOT / n for n in ("index.html", "como-funciona.html", "quienes-somos.html", "contacto.html")]
+files = [ROOT / n for n in ("index.html", "como-funciona.html", "quienes-somos.html", "contacto.html", "privacidad.html")]
 for area in ("recetas", "guias", "herramientas"):
     files.extend(sorted((ROOT / area).glob("*.html")))
 pages = {url_for(p): Page(p) for p in files}
