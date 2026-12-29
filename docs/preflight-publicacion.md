@@ -28,3 +28,6 @@
 
 ## Resultado de preparación de alojamiento
 El candidato Cloudflare Pages y el ensayo offline aislado se detallan en [alojamiento-y-migracion.md](alojamiento-y-migracion.md). El generador de preview no es un despliegue. Queda pendiente autorización y ensayo HTTP real; no se ha desbloqueado la monetización.
+
+## Resultado de preparación de consentimiento
+Ver [privacidad-y-consentimiento.md](privacidad-y-consentimiento.md) y el registro evaluable [portal-release-gate.json](portal-release-gate.json). Se verificó el bloqueo offline: 11 controles previos a reenvío, 16 para monetización (incluidos los 11 anteriores). No es una integración CMP ni una barrera conectada a CI/despliegue. Mantener apagado hasta pruebas reales y autorización.
