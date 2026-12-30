@@ -23,6 +23,16 @@ DEFAULT_MANIFEST = ROOT / "docs/portal-backup-manifest.json"
 def git_blob(data):
     return hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
 
+def safe_manifest_path(p):
+    parts = PurePosixPath(p).parts
+    if not parts or p != PurePosixPath(p).as_posix():
+        return False
+    if p == ".nojekyll":
+        return True
+    if parts[0] == ".github":
+        parts = parts[1:]
+    return bool(parts) and all(re.fullmatch(r"[a-zA-Z0-9_-][a-zA-Z0-9_.-]*", s) for s in parts)
+
 def validated_manifest(path):
     m = json.loads(path.read_text(encoding="utf-8"))
     if m.get("schema") != 1 or m.get("scope") != "portal_publico":
@@ -33,9 +43,7 @@ def validated_manifest(path):
     if not isinstance(files, dict) or not 1 <= len(files) <= 500:
         raise ValueError("Invalid file list")
     for p, sha in files.items():
-        parts = PurePosixPath(p).parts
-        if (not parts or p != PurePosixPath(p).as_posix() or
-                any(not re.fullmatch(r"[a-zA-Z0-9_-][a-zA-Z0-9_.-]*", s) for s in parts) or
+        if (not safe_manifest_path(p) or
                 not re.fullmatch(r"[a-f0-9]{40}", sha)):
             raise ValueError("Unsafe path or blob hash")
     return m
