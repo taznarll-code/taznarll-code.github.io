@@ -52,7 +52,7 @@ async function run() {
           }));
           assert(data.scroll<=data.w+1 && data.viewport<=width+1, 'horizontal overflow '+JSON.stringify({w:data.w,scroll:data.scroll,v:data.viewport}));
           assert.equal(data.lang,'es');assert.equal(data.h1,1);assert(data.title);assert.deepEqual(data.brokenAnchors,[]);
-          for(const a of data.links){assert(a.label,'empty link'); if(a.href.startsWith('/'))assert(allowed.has(a.href),a.href);report.links++;}
+          for(const a of data.links){assert(a.label,'empty link'); if(a.href.startsWith('/')){const target=new URL(a.href,origin);assert.equal(target.origin,origin);assert(allowed.has(target.pathname),a.href);}report.links++;}
           assert.equal(data.local,0);assert.equal(data.session,0);assert.equal(data.cookies,'');
           report.storageChecks++;report.views++;
         }catch(e){report.failures.push(width+' '+route+': '+e.message);}
@@ -76,6 +76,10 @@ async function run() {
         await fill({'precio-a':2,'peso-a':500,'precio-b':3,'peso-b':1000});await page.locator('#comparar button').click();assert.match(await page.locator('#out-comparar').innerText(),/Menor precio unitario: B/);
         await page.locator('#unidad').selectOption('l');await fill({'precio-a':1.5});await page.locator('#comparar button').click();assert.match(await page.locator('#out-comparar').innerText(),/Mismo precio unitario/);assert.match(await page.locator('#out-comparar').innerText(),/€\/l/);
         report.interactions+=5;
+        await page.goto(origin+'/guias/coste-real-receta.html');
+        await page.locator('a[href="/guias/tres-cenas.html#lista-compra"]').click();
+        await page.waitForURL(origin+'/guias/tres-cenas.html#lista-compra');
+        assert.equal(await page.locator('#lista-compra').count(),1);report.interactions++;
         await page.goto(origin+'/guias/tres-cenas.html');
         const table=page.locator('.table-scroll');assert.equal(await table.count(),1);
         if(width<400){assert(await table.evaluate(e=>e.scrollWidth>e.clientWidth));await table.focus();await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>document.querySelector('.table-scroll').scrollLeft>0);}
