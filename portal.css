@@ -73,3 +73,14 @@ article li{padding-left:3px}
 article h2{scroll-margin-top:18px}
 @media(max-width:680px){.recipe-filter{grid-template-columns:1fr}.bar{display:block}.site-header nav{margin-top:8px;gap:4px 13px}.home-hero{padding:24px 18px}.hero-actions{gap:8px}.hero-actions .cta{margin:0}.grid{gap:14px}.recipe-card h2{font-size:1.25rem}}
 @media print{body,main,article.reading{background:white;color:black;border:0;padding:0;margin:0;max-width:none;box-shadow:none}.site-header,footer,.skip,.breadcrumb,.section-links,.hero-actions,.recipe-filter{display:none!important}article.reading h1,article.reading h2{color:black}h2{break-after:avoid}li{break-inside:avoid}a{color:black}}
+
+/* Tabla editorial de compra: desplazamiento local, sin desbordar la página. */
+.table-scroll{max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin:18px 0}
+.table-scroll:focus-visible{outline:3px solid #aa631e;outline-offset:3px}
+.guide-table{border-collapse:collapse;min-width:630px;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
+.guide-table caption{caption-side:top;text-align:left;padding:12px;background:var(--soft);font-weight:650}
+.guide-table th,.guide-table td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.guide-table thead,.guide-table tfoot{background:var(--soft)}
+.guide-table tbody tr:nth-child(even){background:#f8faf8}
+.guide-table td:last-child,.guide-table tfoot td{white-space:nowrap}
+@media print{.table-scroll{overflow:visible;border:0}.guide-table{min-width:0;font-size:9pt}.guide-table th,.guide-table td{padding:4px;overflow-wrap:anywhere}.guide-table tr{break-inside:avoid}.guide-table thead{display:table-header-group}}
