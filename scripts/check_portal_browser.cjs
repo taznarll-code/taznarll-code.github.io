@@ -12,7 +12,7 @@ async function run(worker) {
   const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'mci-browser-'));
   const preview = path.join(temp, 'preview');
   let server, browser;
-  const report = {mode:worker?'worker-contract':'pages',views:0, links:0, interactions:0, storageChecks:0, print:false, failures:[]};
+  const report = {mode:worker?'worker-contract':'pages',views:0, links:0, interactions:0, storageChecks:0, print:false, requests:0, localOnlyInteractions:0, responsePrivacyChecks:0, failures:[]};
   try {
     execFileSync('python3',[path.join(__dirname,worker?'build_worker_preview.py':'build_portal_preview.py'),'--output',preview]);
     const manifest = worker ? JSON.parse(await fs.readFile(path.join(preview,'routes.json'),'utf8')) : null;
@@ -37,8 +37,23 @@ async function run(worker) {
     report.browser=browser.version();
     for(const width of [320,390,1440]){
       const ctx=await browser.newContext({viewport:{width,height:width===1440?900:844},isMobile:width!==1440,hasTouch:width!==1440,serviceWorkers:'block',locale:'es-ES'});
-      const external=[],errors=[];
-      await ctx.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin!==origin){external.push(u.origin);return r.abort();}return r.continue();});
+      const external=[],errors=[],unexpected=[],responses=[];
+      let count=0;
+      await ctx.route('**/*',r=>{
+        const req=r.request(),u=new URL(req.url());
+        count++;report.requests++;
+        if(u.origin!==origin){external.push(u.origin);return r.abort();}
+        const expectedType=routes.includes(u.pathname)?'document':u.pathname.endsWith('.css')?'stylesheet':'script';
+        if(!allowed.has(u.pathname)||u.search||req.method()!=='GET'||req.postData()!==null||req.resourceType()!==expectedType){
+          // Do not store query values or bodies, even in a synthetic test.
+          unexpected.push({path:u.pathname,method:req.method(),type:req.resourceType(),query:!!u.search,body:req.postData()!==null});
+          return r.abort();
+        }
+        return r.continue();
+      });
+      ctx.on('response',response=>responses.push(response.headerValues('set-cookie').then(values=>{
+        assert.deepEqual(values,[],'unexpected Set-Cookie');report.responsePrivacyChecks++;
+      }).catch(e=>{errors.push(e.message);})));
       const page=await ctx.newPage();
       page.on('pageerror',e=>errors.push(e.message));
       page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
@@ -67,19 +82,26 @@ async function run(worker) {
         await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),'#contenido');
         await page.keyboard.press('Enter');assert.equal(new URL(page.url()).hash,'#contenido');report.interactions+=2;
         await page.getByRole('link',{name:'Explorar recetas'}).click();await page.waitForURL(origin+'/recetas/');
+        await page.waitForLoadState('networkidle');const filterStart=count;
         const cards=page.locator('.recipe-card:visible');assert.equal(await cards.count(),6);
         await page.locator('#recipe-search').fill('TREMPO');assert.equal(await cards.count(),1);
         await page.locator('#recipe-course').selectOption('principal');assert.equal(await cards.count(),0);assert(await page.locator('#recipe-empty').isVisible());
         await page.getByRole('button',{name:'Limpiar'}).click();await page.waitForFunction(()=>document.querySelectorAll('.recipe-card:not([hidden])').length===6);
+        await page.locator('#recipe-search').fill('MCI_PRIVACY_TEST_8e42');
+        await page.locator('#recipe-search').press('Enter');assert.equal(await cards.count(),0);
+        await page.getByRole('button',{name:'Limpiar'}).click();await page.waitForFunction(()=>document.querySelectorAll('.recipe-card:not([hidden])').length===6);
+        await page.waitForLoadState('networkidle');assert.equal(count,filterStart,'recipe inputs initiated a request');report.localOnlyInteractions++;
         await page.getByRole('link',{name:'Ver receta: Tumbet mallorquín'}).click();await page.waitForURL(origin+routeFor('/recetas/tumbet.html'));
         report.interactions+=6;
-        await page.goto(origin+'/herramientas/');
+        await page.goto(origin+'/herramientas/',{waitUntil:'networkidle'});const calculatorStart=count;
         const fill=async pairs=>{for(const [id,value] of Object.entries(pairs))await page.locator('#'+id).fill(String(value));};
         await fill({total:7.2,raciones:4});await page.locator('#coste button').click();assert.match(await page.locator('#out-coste').innerText(),/1,80 € por ración/);
         await fill({raciones:0});await page.locator('#coste button').click();assert.equal(await page.locator('#out-coste').innerText(),'');assert.equal(await page.locator('#raciones').evaluate(e=>e.validity.valid),false);
         await fill({cantidad:300,original:4,nueva:6});await page.locator('#ajuste button').click();assert.match(await page.locator('#out-ajuste').innerText(),/450,000/);
         await fill({'precio-a':2,'peso-a':500,'precio-b':3,'peso-b':1000});await page.locator('#comparar button').click();assert.match(await page.locator('#out-comparar').innerText(),/Menor precio unitario: B/);
         await page.locator('#unidad').selectOption('l');await fill({'precio-a':1.5});await page.locator('#comparar button').click();assert.match(await page.locator('#out-comparar').innerText(),/Mismo precio unitario/);assert.match(await page.locator('#out-comparar').innerText(),/€\/l/);
+        await page.locator('#precio-a').press('Enter');assert.match(await page.locator('#out-comparar').innerText(),/Mismo precio unitario/);
+        await page.waitForLoadState('networkidle');assert.equal(count,calculatorStart,'calculator inputs initiated a request');report.localOnlyInteractions++;
         report.interactions+=5;
         await page.goto(origin+routeFor('/guias/coste-real-receta.html'));
         await page.locator('a[href="'+routeFor('/guias/tres-cenas.html')+'#lista-compra"]').click();
@@ -93,17 +115,18 @@ async function run(worker) {
         const state=await page.evaluate(async()=>({local:localStorage.length,session:sessionStorage.length,cookies:document.cookie,db:(await indexedDB.databases()).length,caches:(await caches.keys()).length,workers:(await navigator.serviceWorker.getRegistrations()).length}));
         assert.deepEqual(state,{local:0,session:0,cookies:'',db:0,caches:0,workers:0});assert.deepEqual(await ctx.cookies(),[]);report.storageChecks++;
       }catch(e){report.failures.push(width+' interaction: '+e.message);}
-      if(external.length||errors.length)report.failures.push(width+' network/console: '+JSON.stringify({external,errors}));
+      await Promise.all(responses);
+      if(external.length||errors.length||unexpected.length)report.failures.push(width+' network/console: '+JSON.stringify({external,errors,unexpected}));
       if(worker){
         try {
-          const negative=await ctx.newPage();await negative.goto(origin+'/');
+          const negative=await ctx.newPage();await negative.goto(origin+'/',{waitUntil:'networkidle'});const negativeStart=count;
           const result=await negative.evaluate(async()=>{
             const event=new Promise(resolve=>document.addEventListener('securitypolicyviolation',e=>resolve(e.effectiveDirective),{once:true}));
             let blocked=false;try{await fetch('/portal.css');}catch{blocked=true;}
             const directive=await Promise.race([event,new Promise(resolve=>setTimeout(()=>resolve('timeout'),2000))]);
             return {blocked,directive};
           });
-          assert.deepEqual(result,{blocked:true,directive:'connect-src'});report.cspNegative=(report.cspNegative||0)+1;
+          assert.deepEqual(result,{blocked:true,directive:'connect-src'});assert.equal(count,negativeStart,'CSP-blocked fetch reached routing layer');report.cspNegative=(report.cspNegative||0)+1;
           await negative.close();
         }catch(e){report.failures.push(width+' CSP enforcement: '+e.message);}
       }
