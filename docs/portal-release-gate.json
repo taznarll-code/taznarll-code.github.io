@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "date": "2026-12-29",
+  "scope": "portal_publico",
+  "ads_enabled": false,
+  "controls": {
+    "hosting_comercial": {"state": "pending", "evidence": ""},
+    "backup_restaurado": {"state": "pending", "evidence": ""},
+    "autorizacion_publicacion": {"state": "pending", "evidence": ""},
+    "publicacion_http": {"state": "pending", "evidence": ""},
+    "calidad_editorial": {"state": "pending", "evidence": ""},
+    "navegacion_movil_escritorio": {"state": "pending", "evidence": ""},
+    "search_console": {"state": "pending", "evidence": ""},
+    "responsable_y_canal_privado": {"state": "pending", "evidence": ""},
+    "inventario_y_aviso_privacidad": {"state": "pending", "evidence": ""},
+    "red_y_almacenamiento_sin_anuncios": {"state": "pending", "evidence": ""},
+    "autorizacion_reenvio_adsense": {"state": "pending", "evidence": ""},
+    "aprobacion_adsense": {"state": "pending", "evidence": ""},
+    "cmp_certificada_tcf": {"state": "pending", "evidence": ""},
+    "pruebas_consentimiento_revocacion": {"state": "pending", "evidence": ""},
+    "ubicaciones_publicitarias": {"state": "pending", "evidence": ""},
+    "autorizacion_activacion": {"state": "pending", "evidence": ""}
+  }
+}

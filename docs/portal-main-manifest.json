@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "scope": "portal_publico",
+  "repository": "taznarll-code/taznarll-code.github.io",
+  "commit": "cc3a89c0a95f9b4ef55c54cf1b8437b31eff3414",
+  "files": {
+    ".github/check_portal.py": "b4cbec43f683e8413e55f9161b195957292d73ce",
+    ".github/workflows/portal-check.yml": "5b745623f8ac2f7414ceecf4f933e60fe615d67b",
+    ".nojekyll": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "README.md": "cc0b5e38785b0c92b30ff3324549e1e5af7a556f",
+    "ads.txt": "0f14f47c5032bcda9f62e8257daf09573b990670",
+    "como-funciona.html": "e7d6516fad516607083f783fcff02ce9deb61425",
+    "contacto.html": "a81eda1762ef27d6aa3aedf68a03d266b3463812",
+    "guias/comparar-precios.html": "9502e7636c66f3fddf9efc13233d446b1930b0f5",
+    "guias/despensa.html": "e02f4ecf2b467cc7eb2a1f7568eba8803f8ef008",
+    "guias/index.html": "5a3f76323863e433129a3046075748c55ce63c78",
+    "guias/menu-semanal.html": "94affc1065672507a43e2cbb85283c95774b592b",
+    "guias/tickets.html": "c90ae63608925ff1b347b71890a255a0155026f9",
+    "index.html": "6fcd4660dec331e06ec72a70c822057caf8acd44",
+    "portal.css": "647d9e32d4dc6cbba5229d9764304e840118007d",
+    "quienes-somos.html": "8a00e183cdb4fc93af1a3e3148ff420368eb6c0e"
+  }
+}
