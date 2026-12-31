@@ -8,23 +8,27 @@ const http = require('node:http');
 const {execFileSync} = require('node:child_process');
 const {chromium} = require('playwright');
 const root = path.resolve(__dirname, '..');
-async function run() {
+async function run(worker) {
   const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'mci-browser-'));
   const preview = path.join(temp, 'preview');
   let server, browser;
-  const report = {views:0, links:0, interactions:0, storageChecks:0, print:false, failures:[]};
+  const report = {mode:worker?'worker-contract':'pages',views:0, links:0, interactions:0, storageChecks:0, print:false, failures:[]};
   try {
-    execFileSync('python3',[path.join(__dirname,'build_portal_preview.py'),'--output',preview]);
+    execFileSync('python3',[path.join(__dirname,worker?'build_worker_preview.py':'build_portal_preview.py'),'--output',preview]);
+    const manifest = worker ? JSON.parse(await fs.readFile(path.join(preview,'routes.json'),'utf8')) : null;
+    const assetRoot = worker ? path.join(preview,'assets') : preview;
+    const headers = worker ? manifest.headers_required : {'Cache-Control':'no-store'};
+    const routeFor = p => worker && p.endsWith('.html') ? p.slice(0,-5) : p;
     const pages = JSON.parse(execFileSync('python3',['-c',
       'import json;from build_portal_preview import PAGES;print(json.dumps(PAGES))'],{cwd:__dirname,encoding:'utf8'}));
-    const routes = pages.map(p=>'/'+p.replace(/(^|\/)index\.html$/, '$1'));
+    const routes = pages.map(p=>routeFor('/'+p.replace(/(^|\/)index\.html$/, '$1')));
     const allowed = new Set([...routes,'/portal.css','/recetas/recetario.js','/herramientas/calculadoras.js']);
     server = http.createServer(async(req,res)=>{
       const u = new URL(req.url,'http://localhost');
       if(req.method!=='GET'||!allowed.has(u.pathname)){res.writeHead(404);res.end();return;}
-      const p = u.pathname.endsWith('/') ? u.pathname+'index.html' : u.pathname;
-      const body = await fs.readFile(path.join(preview,p));
-      res.writeHead(200,{'Content-Type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.css')?'text/css':'application/javascript','Cache-Control':'no-store'});
+      const p = worker ? manifest.success[u.pathname] : (u.pathname.endsWith('/') ? u.pathname+'index.html' : u.pathname);
+      const body = await fs.readFile(path.join(assetRoot,p));
+      res.writeHead(200,{'Content-Type':p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.css')?'text/css':'application/javascript',...headers});
       res.end(body);
     });
     await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -42,6 +46,7 @@ async function run() {
         try {
           const response=await page.goto(origin+route,{waitUntil:'networkidle'});
           assert.equal(response.status(),200);
+          if(worker)for(const [key,value] of Object.entries(headers))assert.equal(await response.headerValue(key),value,key);
           const data=await page.evaluate(()=>({
             w:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,
             viewport:innerWidth,lang:document.documentElement.lang,h1:document.querySelectorAll('h1').length,
@@ -66,7 +71,7 @@ async function run() {
         await page.locator('#recipe-search').fill('TREMPO');assert.equal(await cards.count(),1);
         await page.locator('#recipe-course').selectOption('principal');assert.equal(await cards.count(),0);assert(await page.locator('#recipe-empty').isVisible());
         await page.getByRole('button',{name:'Limpiar'}).click();await page.waitForFunction(()=>document.querySelectorAll('.recipe-card:not([hidden])').length===6);
-        await page.getByRole('link',{name:'Ver receta: Tumbet mallorquín'}).click();await page.waitForURL(origin+'/recetas/tumbet.html');
+        await page.getByRole('link',{name:'Ver receta: Tumbet mallorquín'}).click();await page.waitForURL(origin+routeFor('/recetas/tumbet.html'));
         report.interactions+=6;
         await page.goto(origin+'/herramientas/');
         const fill=async pairs=>{for(const [id,value] of Object.entries(pairs))await page.locator('#'+id).fill(String(value));};
@@ -76,11 +81,11 @@ async function run() {
         await fill({'precio-a':2,'peso-a':500,'precio-b':3,'peso-b':1000});await page.locator('#comparar button').click();assert.match(await page.locator('#out-comparar').innerText(),/Menor precio unitario: B/);
         await page.locator('#unidad').selectOption('l');await fill({'precio-a':1.5});await page.locator('#comparar button').click();assert.match(await page.locator('#out-comparar').innerText(),/Mismo precio unitario/);assert.match(await page.locator('#out-comparar').innerText(),/€\/l/);
         report.interactions+=5;
-        await page.goto(origin+'/guias/coste-real-receta.html');
-        await page.locator('a[href="/guias/tres-cenas.html#lista-compra"]').click();
-        await page.waitForURL(origin+'/guias/tres-cenas.html#lista-compra');
+        await page.goto(origin+routeFor('/guias/coste-real-receta.html'));
+        await page.locator('a[href="'+routeFor('/guias/tres-cenas.html')+'#lista-compra"]').click();
+        await page.waitForURL(origin+routeFor('/guias/tres-cenas.html')+'#lista-compra');
         assert.equal(await page.locator('#lista-compra').count(),1);report.interactions++;
-        await page.goto(origin+'/guias/tres-cenas.html');
+        await page.goto(origin+routeFor('/guias/tres-cenas.html'));
         const table=page.locator('.table-scroll');assert.equal(await table.count(),1);
         if(width<400){assert(await table.evaluate(e=>e.scrollWidth>e.clientWidth));await table.focus();await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>document.querySelector('.table-scroll').scrollLeft>0);}
         assert.equal(await page.locator('.guide-table tbody tr').count(),10);report.interactions++;
@@ -89,10 +94,25 @@ async function run() {
         assert.deepEqual(state,{local:0,session:0,cookies:'',db:0,caches:0,workers:0});assert.deepEqual(await ctx.cookies(),[]);report.storageChecks++;
       }catch(e){report.failures.push(width+' interaction: '+e.message);}
       if(external.length||errors.length)report.failures.push(width+' network/console: '+JSON.stringify({external,errors}));
+      if(worker){
+        try {
+          const negative=await ctx.newPage();await negative.goto(origin+'/');
+          const result=await negative.evaluate(async()=>{
+            const event=new Promise(resolve=>document.addEventListener('securitypolicyviolation',e=>resolve(e.effectiveDirective),{once:true}));
+            let blocked=false;try{await fetch('/portal.css');}catch{blocked=true;}
+            const directive=await Promise.race([event,new Promise(resolve=>setTimeout(()=>resolve('timeout'),2000))]);
+            return {blocked,directive};
+          });
+          assert.deepEqual(result,{blocked:true,directive:'connect-src'});report.cspNegative=(report.cspNegative||0)+1;
+          await negative.close();
+        }catch(e){report.failures.push(width+' CSP enforcement: '+e.message);}
+      }
       await ctx.close();
     }
     console.log(JSON.stringify(report,null,2));
     assert.deepEqual(report.failures,[]);
   }finally{if(browser)await browser.close();if(server)await new Promise(r=>server.close(r));await fs.rm(temp,{recursive:true,force:true});}
 }
-run().catch(e=>{console.error(e);process.exitCode=1;});
+const args=process.argv.slice(2);
+const modes=args.includes('--worker')?[true]:args.includes('--pages')?[false]:[false,true];
+(async()=>{for(const mode of modes)await run(mode);})().catch(e=>{console.error(e);process.exitCode=1;});
